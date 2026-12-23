@@ -1,0 +1,13 @@
+.venv*/
+__pycache__/
+*.pyc
+.env*
+.streamlit/secrets.toml
+data/
+models/
+releases/
+baselines/
+*.pdf
+*.sqlite*
+*.safetensors
+*.log

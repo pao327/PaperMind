@@ -1,0 +1,5 @@
+# Install torch==2.10.0 from https://download.pytorch.org/whl/cu128 first.
+transformers==4.57.6
+faiss-cpu==1.13.2
+numpy==2.2.6
+sentencepiece==0.2.1
