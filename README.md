@@ -1,21 +1,21 @@
-# PaperMind
+# PaperMind V3.0
 
-本地论文 RAG 工作台。上传 PDF，可在单篇或全库提问，展开原文证据并跳转到对应 PDF 页。检索使用 BM25 与 BGE-M3 的 RRF 融合，默认由 Cross-Encoder 重排序。界面支持切换快速 Hybrid，并显示检索延迟、生成延迟与 Token 用量。
+本地多论文 RAG 工作台。导入带文字层的 PDF 后，可按论文或全库提问，查看引用原文并跳转到对应 PDF 页。默认使用 **V2 Hybrid + Reranker**，可切换 **V3 Adaptive RAG 实验模式**，查看查询分解、重排序、证据检查和预算轨迹。
 
-![PaperMind 工作台实测截图](docs/screenshots/papermind-workbench.png)
+![PaperMind 实际工作台](docs/screenshots/papermind-workbench.png)
 
-## 实验
+## 实验结果
 
-同一开发集包含 24 道题，其中 20 道库内题用于计算检索指标。延迟来自 RTX 5060 Laptop GPU 的同会话实验。
+7 道固定独立题的真实 DeepSeek 对照，含 6 道库内题。
 
-| 方案 | Recall@5 | MRR@5 | NDCG@5 | Evidence Recall@5 | 检索中位数 |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Dense | 0.7750 | 0.5833 | 0.6235 | 0.7750 | 13.67 ms |
-| BM25 | 0.8500 | 0.8000 | 0.8051 | 0.8500 | 0.16 ms |
-| Hybrid | 0.8500 | 0.7375 | 0.7632 | 0.8500 | 13.85 ms |
-| Hybrid + Reranker | 1.0000 | 0.9167 | 0.9381 | 1.0000 | 634.51 ms |
+| 指标 | V1 | V2 | V3 |
+| --- | ---: | ---: | ---: |
+| 金标证据命中 | 7/9 | 7/9 | 8/9 |
+| 完整且通过统一语义核验 | 3/6 | 3/6 | 2/6 |
+| 端到端中位耗时 | 1.26 s | 1.07 s | 3.82 s |
+| 运行 Token | 21,747 | 23,026 | 81,511 |
 
-V1.0 另以未参与开发评测的 LoRA 论文执行 6 道真实问答。4 道完整作答，1 道跨段综合题部分作答，1 道库外题拒答。本机 41 项回归通过。浏览器验收覆盖上传、去重、证据跳页、删除和重启恢复。[系统架构](docs/ARCHITECTURE.md) · [核心函数阅读指南](docs/CORE_READING.md)
+V3 召回更多金标证据，同时完整答复减少，延迟和用量增加，因此发布版以 V2 为默认。54 项自动化和回归测试通过，Edge 实测通过 V2 默认、V3 真实问答、引用跳页与刷新恢复。[架构](docs/V3_ARCHITECTURE.md) · [学习指南](docs/V2_V3_LEARNING.md) · [V3 实际追踪截图](docs/screenshots/papermind-v3-trace.png)
 
 ## Windows 启动
 
@@ -29,13 +29,13 @@ $py = '.\.venv-embedding\Scripts\python.exe'
 $hf = '.\.venv-embedding\Scripts\hf.exe'
 & $hf download BAAI/bge-m3 config.json pytorch_model.bin tokenizer.json tokenizer_config.json special_tokens_map.json sentencepiece.bpe.model --revision 5617a9f61b028005a4858fdac845db406aefb181 --local-dir models/bge-m3/5617a9f61b028005a4858fdac845db406aefb181
 & $hf download BAAI/bge-reranker-v2-m3 config.json model.safetensors tokenizer.json tokenizer_config.json special_tokens_map.json sentencepiece.bpe.model --revision 953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e --local-dir models/bge-reranker-v2-m3/953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e
-.\start-web.cmd
+.\start-web-v3.cmd
 ```
 
-打开 [127.0.0.1:8501](http://127.0.0.1:8501)，上传带文字层的 PDF，导入后在左侧配置 DeepSeek API Key。应用在本机保存论文、向量和索引。使用生成时，问题及召回片段会发送给 DeepSeek。
+打开 [127.0.0.1:8503](http://127.0.0.1:8503)，上传带文字层的 PDF，导入后在左侧 DeepSeek 设置填写自己的 API Key。PDF 导入和本地索引无需密钥，生成问答使用该密钥。新下载的工作台从空知识库开始。应用在本机保存论文、向量和索引。使用生成时，问题及召回片段会发送给 DeepSeek。
 
 ```powershell
-foreach ($suite in 'tests_hybrid','tests_kb','tests_rag','tests_reranker') {
+foreach ($suite in 'tests_v3','tests_hybrid','tests_kb','tests_rag','tests_reranker') {
     & $py -B -m unittest discover -s $suite -v
 }
 ```
